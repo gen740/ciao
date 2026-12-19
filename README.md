@@ -6,6 +6,7 @@ X-ray Center's analysis software, from source.
 | Package | Upstream                  | Version (default) |
 | ------- | ------------------------- | ----------------- |
 | `ciao`  | Chandra X-ray Center, SAO | 4.18.0            |
+| `caldb` | CXC Chandra CALDB main   | 4.12.4            |
 
 The source is downloaded from the CXC's conda channel and fixed by its hash. It
 is **not** redistributed here; see [License](#license).
@@ -28,6 +29,27 @@ a histogram made with numpy. CIAO's own test suite has not been run.
 $ nix build github:gen740/ciao#ciao
 ```
 
+### Chandra CALDB
+
+Build the [CXC main calibration database](https://cxc.cfa.harvard.edu/conda/ciao/noarch/)
+separately. The download is about 2.3 GB. Building `#ciao` alone skips it.
+
+```sh
+nix build github:gen740/ciao#caldb --out-link result-caldb
+. ./result-caldb/nix-support/setup-hook
+test -s "$CALDB/data/chandra/acis/caldb.indx"
+```
+
+In a Nix shell or derivation, add `caldb` to `buildInputs` to set
+`CALDB`, `CALDBCONFIG` and `CALDBALIAS`. Keep this environment separate from
+HEASoft sessions that use a different calibration database.
+
+The package extracts `caldb_main` only. The optional ACIS and HRC background
+event archives are separate downloads. To change the pin, pass
+`caldbSrc = { version = "..."; url = "..."; sha256 = "..."; };` to
+`mkFlakeModules.ciao` or import `./src/caldb.nix { inherit pkgs caldbSrc; }`.
+Use a CXC main database archive in the same `.conda` format.
+
 ### In your own flake
 
 ```nix
@@ -42,7 +64,7 @@ $ nix build github:gen740/ciao#ciao
 }
 ```
 
-This adds `ciao` to `perSystem.packages`. To pin another source, use
+This adds `ciao` and `caldb` to `perSystem.packages`. To pin another source, use
 `(ciao.mkFlakeModules.ciao { ciaoSrc = { version = "..."; url = "..."; sha256 = "..."; }; })`.
 
 ### Without flakes
@@ -79,7 +101,7 @@ Not included:
   them do not work
 - `obsvis`: the ds9 integration
 - Sherpa and `ciao-contrib`
-- CALDB, the calibration data, which many tools need (`specextract`, for instance)
+- Calibration data in the CIAO output itself. Use the separate [CALDB package](#chandra-caldb).
 
 ## Differences from the CXC's build
 
